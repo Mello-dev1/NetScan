@@ -62,10 +62,17 @@ def option_scan():
     if not last_scan:
         show_error("No devices found.")
         return
+
+    print()
+    print(BOLD + RED + f"{'IP':<16}{'TYPE':<13}{'PING':<9}OPEN PORTS" + RESET)
+    print(RED + "-" * 62 + RESET)
     for dev in last_scan:
-        print(RED + f"{dev['ip']:<15} {dev['type']:<12} {dev['name']}" + RESET)
-        print(RED + f"    open:   {dev['open_ports'] or 'none'}" + RESET)
-        print(RED + f"    closed: {dev['closed_ports'] or 'none'}" + RESET)
+        ping = f"{dev['ping_ms']} ms" if dev["ping_ms"] is not None else "-"
+        open_ports = ", ".join(map(str, dev["open_ports"])) or "none"
+        print(RED + f"{dev['ip']:<16}{dev['type']:<13}{ping:<9}{open_ports}" + RESET)
+        closed = ", ".join(map(str, dev["closed_ports"]))
+        print(DARK_RED + f"{'':<16}closed: {closed}" + RESET)
+    print(RED + f"\n{len(last_scan)} device(s) found." + RESET)
 
 
 def option_sniffer():
@@ -82,8 +89,7 @@ def option_draw():
         show_error("Run option 1 first to get the network data.")
         return
     gateway = scanner.get_gateway()
-    devices = [(dev["type"], dev["ip"]) for dev in last_scan]
-    print(RED + diagram.draw_network(gateway, devices) + RESET)
+    print(RED + diagram.draw_network(gateway, last_scan) + RESET)
 
 
 MENU = {
