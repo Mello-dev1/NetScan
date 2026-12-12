@@ -2,7 +2,7 @@
 
 ![netscan gif](docs/video.gif)
 
-![netscan image](docs/image.png)
+![netscan image](docs/netscan.png)
 
 Command-line tool for Windows 11 that discovers the devices on your local network, lists open and closed ports, captures traffic, and draws the topology in the terminal.
 
@@ -66,4 +66,4 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file.
 
 ## Author
 
-Gustavo mello | [Mello-dev1(https://github.com/Mello-dev1)
+Gustavo mello | [Mello-dev1](https://github.com/Mello-dev1)
