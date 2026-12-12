@@ -2,7 +2,7 @@
 
 ![netscan gif](docs/video.gif)
 
-![netscan image](docs/netscan.png)
+![netscan image](docs/netscan.svg)
 
 Command-line tool for Windows 11 that discovers the devices on your local network, lists open and closed ports, captures traffic, and draws the topology in the terminal.
 
