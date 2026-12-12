@@ -2,7 +2,7 @@
 
 import os
 
-from tomoescan import diagram, scanner, sniffer
+from tomoescan_options import diagram, scanner, sniffer
 
 # Enables ANSI colors on Windows 11 terminals.
 os.system("")
