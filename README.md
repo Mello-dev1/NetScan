@@ -2,7 +2,7 @@
 
 ![TomoeScan demo](docs/demo.gif)
 
-![TomoeScan menu](docs/menu.png)
+![TomoeScan menu](docs/tomoescan.png)
 
 Command-line tool for Windows 11 that discovers the devices on your local network, lists open and closed ports, captures traffic, and draws the topology in the terminal.
 
