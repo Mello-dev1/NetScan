@@ -1,5 +1,3 @@
-# netscan
-
 ![netscan gif](docs/video.gif)
 
 ![netscan image](docs/netscan.png)
