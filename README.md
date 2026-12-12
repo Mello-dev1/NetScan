@@ -1,8 +1,8 @@
-# TomoeScan
+# netscan
 
-![TomoeScan demo](docs/demo.gif)
+![netscan gif](docs/video.gif)
 
-![TomoeScan menu](docs/tomoescan.png)
+![netscan image](docs/image.png)
 
 Command-line tool for Windows 11 that discovers the devices on your local network, lists open and closed ports, captures traffic, and draws the topology in the terminal.
 
@@ -25,8 +25,8 @@ Final project for the CS50X course (Harvard).
 ## Installation
 
 ```
-git clone https://github.com/Mello-dev1/TomoeScan.git
-cd tomoescan
+git clone https://github.com/Mello-dev1/netscan.git
+cd netscan
 pip install -r requirements.txt
 ```
 
@@ -43,9 +43,9 @@ Choose an option from the menu and follow the instructions on screen.
 ## Structure
 
 ```
-tomoescan/
+netscan/
 ├── main.py          # menu and entry point
-├── tomoescan/
+├── netscan_options/
 │   ├── scanner.py   # host and port discovery
 │   ├── sniffer.py   # packet capture
 │   └── diagram.py   # network drawing
@@ -58,7 +58,7 @@ tomoescan/
 
 ## Usage notice
 
-Use TomoeScan **only on your own network** or on networks where you have explicit permission. The sniffer only shows metadata (IPs, ports, and data volume). Encrypted traffic, such as HTTPS, does not reveal its content.
+Use netscan **only on your own network** or on networks where you have explicit permission. The sniffer only shows metadata (IPs, ports, and data volume). Encrypted traffic, such as HTTPS, does not reveal its content.
 
 ## License
 
