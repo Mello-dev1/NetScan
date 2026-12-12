@@ -1,0 +1,147 @@
+"""Scanner: finds devices on the local network and their open ports."""
+
+import ipaddress
+import re
+import socket
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+
+COMMON_PORTS = [21, 22, 23, 25, 53, 80, 110, 139, 143, 443, 445, 3389, 8080, 62078]
+DISCOVERY_PORTS = [22, 80, 443, 445, 3389]
+TIMEOUT = 0.3
+WORKERS = 100
+
+
+def get_local_ip():
+    """Returns this PC's IP address."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+        except OSError:
+            return "127.0.0.1"
+
+
+def get_gateway():
+    """Returns the router's IPv4 address from ipconfig."""
+    output = subprocess.run(
+        ["ipconfig"], capture_output=True, text=True, encoding="cp850", errors="ignore"
+    ).stdout
+    lines = output.splitlines()
+    for i, line in enumerate(lines):
+        if "Gateway" in line:
+            for candidate in lines[i:i + 3]:
+                match = re.search(r"(\d{1,3}(?:\.\d{1,3}){3})", candidate)
+                if match:
+                    return match.group(1)
+    return None
+
+
+def is_port_open(ip, port):
+    """Returns True if the port accepts a TCP connection."""
+    try:
+        with socket.create_connection((ip, port), timeout=TIMEOUT):
+            return True
+    except OSError:
+        return False
+
+
+def scan_ports(ip, ports):
+    """Returns a sorted list of the open ports."""
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        results = pool.map(lambda p: (p, is_port_open(ip, p)), ports)
+        return sorted(port for port, is_open in results if is_open)
+
+
+def discover_hosts(network):
+    """Returns the IPs in the network that answer on a discovery port."""
+    ips = [str(ip) for ip in network.hosts()]
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        alive = pool.map(
+            lambda ip: any(is_port_open(ip, p) for p in DISCOVERY_PORTS), ips
+        )
+        return [ip for ip, is_alive in zip(ips, alive) if is_alive]
+
+
+def read_arp_table():
+    """Returns a dict of {ip: mac} from the arp -a command."""
+    output = subprocess.run(
+        ["arp", "-a"], capture_output=True, text=True, encoding="cp850", errors="ignore"
+    ).stdout
+    table = {}
+    for line in output.splitlines():
+        match = re.search(
+            r"(\d{1,3}(?:\.\d{1,3}){3})\s+([0-9a-fA-F]{2}(?:-[0-9a-fA-F]{2}){5})", line
+        )
+        if match:
+            table[match.group(1)] = match.group(2).upper()
+    return table
+
+
+def is_unicast_host(ip, network):
+    """True for a real device IP inside the network (not broadcast or multicast)."""
+    address = ipaddress.ip_address(ip)
+    return (
+        address in network
+        and address != network.broadcast_address
+        and not address.is_multicast
+    )
+
+
+def get_name(ip):
+    """Returns the device name, or 'unknown' if it has none."""
+    try:
+        name = socket.gethostbyaddr(ip)[0]
+    except OSError:
+        return "unknown"
+    return "unknown" if name == "-" else name
+
+
+def ping_ms(ip):
+    """Returns the response time in ms, or None if there is no reply."""
+    output = subprocess.run(
+        ["ping", "-n", "1", "-w", "500", ip],
+        capture_output=True, text=True, encoding="cp850", errors="ignore",
+    ).stdout
+    match = re.search(r"(?:tempo|time)[=<]\s*(\d+)ms", output, re.IGNORECASE)
+    return int(match.group(1)) if match else None
+
+
+def classify(name, open_ports):
+    """Guesses the device type. Returns 'electronic' if unsure."""
+    lowered = name.lower()
+    if "iphone" in lowered or "android" in lowered or "galaxy" in lowered or 62078 in open_ports:
+        return "phone"
+    if "desktop" in lowered or "laptop" in lowered or 3389 in open_ports or 445 in open_ports:
+        return "computer"
+    return "electronic"
+
+
+def scan_device(ip, macs):
+    """Collects all the data for one device."""
+    open_ports = scan_ports(ip, COMMON_PORTS)
+    name = get_name(ip)
+    return {
+        "ip": ip,
+        "name": name,
+        "mac": macs.get(ip, "unknown"),
+        "type": classify(name, open_ports),
+        "ping_ms": ping_ms(ip),
+        "status": "active",
+        "open_ports": open_ports,
+        "closed_ports": [p for p in COMMON_PORTS if p not in open_ports],
+    }
+
+
+def scan_network(local_ip=None):
+    """Main function: returns a list with the data of each device."""
+    local_ip = local_ip or get_local_ip()
+    network = ipaddress.ip_network(f"{local_ip}/24", strict=False)
+
+    alive = set(discover_hosts(network))
+    macs = read_arp_table()
+    alive |= {ip for ip in macs if is_unicast_host(ip, network)}
+    alive = sorted(alive, key=ipaddress.ip_address)
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        return list(pool.map(lambda ip: scan_device(ip, macs), alive))
