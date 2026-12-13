@@ -17,8 +17,8 @@ This project is my final project for [CS50x](https://cs50.harvard.edu/x/) at Har
 - [Limitations](#limitations)
 - [Usage Notice](#usage-notice)
 - [Project Decisions](#project-decisions)
+- [Use of AI](#use-of-ai)
 - [License](#license)
-- [Use of AI](#Use-of-AI)
 
 ---
 
@@ -46,7 +46,7 @@ IP              NAME                TYPE        PING    OPEN PORTS
 
 ## How It Works
 
-The scanner relies mainly on **TCP**, plus a few commands that already come with Windows. It does not use Scapy, Npcap, or any external scanning library. The only feature that needs extra software is the sniffer (option 2).
+The scanner relies mainly on **TCP**, and it also calls a few commands that already come with Windows: `arp`, `ipconfig`, `nbtstat`, and `ping`. It does not use Scapy, Npcap, or any external scanning library. The only feature that needs extra software is the sniffer (option 2).
 
 ### Finding devices on the network
 
@@ -62,7 +62,7 @@ The scanner relies mainly on **TCP**, plus a few commands that already come with
 
 - **Name.** NetScan first tries a reverse DNS lookup with `gethostbyaddr`. If that returns nothing, it tries NetBIOS with `nbtstat -A`. For the computer running the scan, it uses `socket.gethostname()`.
 
-- **Manufacturer.** The first three bytes of the MAC address (the OUI) are looked up in the IEEE database, stored in `oui.csv`.
+- **Manufacturer.** The first three bytes of the MAC address (the OUI) are looked up in the IEEE database, stored in `netscan_options/oui.csv`. The file comes from the [IEEE OUI Registry](https://standards-oui.ieee.org/).
 
 - **Random MAC addresses.** Modern smartphones often use a randomized MAC address for privacy. When the second hexadecimal digit is `2`, `3`, `6`, `7`, `a`, `b`, `e`, or `f`, NetScan shows `random MAC` instead of guessing a manufacturer.
 
@@ -109,15 +109,6 @@ cd NetScan
 pip install -r requirements.txt
 ```
 
-### Manufacturer database (optional)
-
-To show device manufacturers, NetScan needs the IEEE OUI database.
-
-1. Find the IEEE OUI Registry and download its CSV file.
-2. Save it as `netscan_options/oui.csv`, in the same folder as `scanner.py`.
-
-Without this file, manufacturers show as `unknown`. The rest of the program works normally.
-
 ---
 
 ## Usage
@@ -145,7 +136,7 @@ NetScan/
 │   ├── scanner.py          # Option 1: finds devices and checks ports
 │   ├── sniffer.py          # Option 2: captures network traffic
 │   ├── diagram.py          # Option 3: draws the network diagram
-│   └── oui.csv             # Manufacturer database (downloaded separately)
+│   └── oui.csv             # Manufacturer database (IEEE, included)
 ├── demonstration_server/
 │   └── demo_http.py        # Local HTTP server for the sniffer demonstration
 ├── docs/
@@ -188,43 +179,45 @@ The sniffer shows metadata and does not try to hide its activity. The scanner do
 
 ## Project Decisions
 
-This section explains the decisions that shaped how NetScan works and why I made them.
+### 1. Device discovery: TCP only or TCP + ARP
 
-### Protocols and how they are used
+Initially, I planned to find active hosts with TCP connection attempts on a small set of ports. During tests on my home network, I noticed that smartphones often ignore these attempts, so the scan found 3 devices out of 8 known ones. I combined the attempts with the ARP table (`arp -a`), which records the devices the computer has recently communicated with. This raised the count to 8 and kept the approach free of administrator rights.
 
-**TCP connections for discovery and port checks.** NetScan decides whether a device is alive, and which ports are open, by trying to open a TCP connection. If the connection completes, the port is open. This needs no administrator rights and no extra library. The trade-off is that it is slower than a raw SYN scan and only covers TCP.
+---
 
-**ARP table as a second source of devices.** Smartphones often ignore TCP probes, so a TCP-only scan missed them: it found 3 devices, while the ARP table showed 8. The ARP table lists the devices the PC has recently communicated with, so it fills that gap. It is read with `arp -a`, which comes with Windows.
+### 2. Sniffer: stopping by time or by key press
 
-**UDP used only to find the local address.** NetScan opens a UDP socket to `8.8.8.8` and reads the local address the system selects. No packet is sent. The step only tells the program which network prefix (`/24`) to scan.
+Initially, I considered asking for the capture duration in seconds. I switched to a key press, because the user can observe the traffic for as long as needed and stop when the interesting moment happens.
 
-**ICMP ping only for response time.** One `ping` per device measures latency. It does not decide whether a device exists, because many devices block ICMP.
+---
 
-**NetBIOS and reverse DNS for names.** Both are standard ways to resolve names on a local network. They are tried in order, and the name falls back to `unknown` when neither answers.
+### 3. Closed ports: show or hide
 
-### Sniffer design
+The first version listed both open and closed ports for each device. With more than a few devices, the table became hard to read, and closed ports added little useful information in most cases. I removed them from the output and kept the open ports, which are the data that really matters for understanding a device.
 
-**Scapy with Npcap.** Python's standard library cannot capture packets on Windows. Npcap provides the driver, and Scapy reads the packets through it.
+---
 
-**Metadata only.** The sniffer counts bytes and packets per IP and records protocols and ports. It does not decrypt traffic, rebuild files, or save captured content. HTTPS stays unreadable, and that is expected.
+### 4. Diagram: fixed or dynamic layout
 
-**Stop with a key press.** The capture runs until the user presses a key, so the user decides how long to observe the traffic.
+My first draft of the diagram used a fixed example layout. I changed it to be generated from the real scan results, so every device found appears in the drawing. Rows hold up to three devices, and above ten devices the program shows a compact list instead, because a larger drawing does not fit in a standard terminal window.
 
-**Demonstration with fictional data.** `demo_http.py` runs on the user's own PC and serves a fake form. It shows how unencrypted HTTP exposes data, without using any real person's information.
+---
 
-### Scope and purpose
+### 5. Scan speed
 
-**Local network only.** The scanner works on the `/24` network of the PC running it. It does not scan external addresses.
+The first version checked each device in sequence, which made a full scan much longer than expected. I changed it to process devices in parallel and shortened the wait time per port. The scan now finishes in a time that is practical for a demonstration.
 
-**No anonymity or evasion features.** NetScan does not hide its source, randomize timing, or fragment packets to avoid detection. The goal is to learn how a local network is organized, and a visible tool keeps that goal clear.
+---
 
-**Legal boundaries.** Intercepting or observing communications that belong to other people is restricted in many countries. In Brazil, for example, interception of communications is regulated by Law 9.296/1996, and accessing another person's device without authorization can fall under Article 154-A of the Penal Code. For this reason, NetScan is documented for use only on your own network, and the demonstration uses a server and data created for the project.
+### 6. Sniffer: technology
+
+At first I looked for a way to capture packets without extra software. On Windows, Python's standard library cannot do this, so I chose Scapy together with Npcap. The cost is one extra installation and the need for administrator privileges, which I documented in the requirements.
 
 ---
 
 ## Use of AI
 
-I used Claude as a supplementary AI copilot throughout the development of this project. It occasionally assisted me in exploring architectural approaches, considering how to organize the modules, and evaluating suitable protocols for different features. I also used it as a reference to clarify specific technical concepts, including TCP connections, ARP, NetBIOS, and packet capture, whenever needed. However, the implementation, testing, and validation of the code were carried out by me. I was responsible for the project's technical decisions, architecture, feature selection, and overall scope, using AI assistance only as a supporting resource during the development process.
+I used an AI assistant (Claude) as a copilot throughout this project. I made the decisions, wrote and tested the code, and checked every result on my own machine. The AI provided suggestions and explained concepts I was not yet familiar with, such as how ARP, NetBIOS, and packet capture work. It also helped me review the wording of this documentation.
 
 ---
 
