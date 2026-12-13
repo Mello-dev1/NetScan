@@ -107,10 +107,17 @@ def ping_ms(ip):
     return int(match.group(1)) if match else None
 
 
-def classify(name, open_ports):
+def is_random_mac(mac):
+    """True if the MAC is randomized (common on phones)."""
+    return len(mac) > 1 and mac[1] in "2367abefABEF"
+
+
+def classify(name, open_ports, mac):
     """Guesses the device type. Returns 'electronic' if unsure."""
     lowered = name.lower()
-    if "iphone" in lowered or "android" in lowered or "galaxy" in lowered or 62078 in open_ports:
+    if "iphone" in lowered or "android" in lowered or "galaxy" in lowered:
+        return "phone"
+    if 62078 in open_ports or is_random_mac(mac):
         return "phone"
     if "desktop" in lowered or "laptop" in lowered or 3389 in open_ports or 445 in open_ports:
         return "computer"
@@ -125,7 +132,7 @@ def scan_device(ip, macs):
         "ip": ip,
         "name": name,
         "mac": macs.get(ip, "unknown"),
-        "type": classify(name, open_ports),
+        "type": classify(name, open_ports, macs.get(ip, "")),
         "ping_ms": ping_ms(ip),
         "status": "active",
         "open_ports": open_ports,

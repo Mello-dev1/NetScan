@@ -8,8 +8,8 @@ from netscan_options import scanner, sniffer, diagram
 # Enables ANSI colors on Windows 11 terminals.
 os.system("")
 
-RED = "\033[91m"
-DARK_RED = "\033[31m"
+RED = "\033[97m"       # bright white
+DARK_RED = "\033[37m"  # normal white
 BOLD = "\033[1m"
 RESET = "\033[0m"
 
@@ -17,7 +17,7 @@ last_scan = None  # result of option 1, used by option 3
 
 
 def design_logo():
-    logo = """\033[31m
+    logo = """\033[97m
 
  _   _      _   ____                  
 | \ | | ___| |_/ ___|  ___ __ _ _ __  
