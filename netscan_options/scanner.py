@@ -107,9 +107,25 @@ def get_name(ip):
     """Returns the device name, or 'unknown' if it has none."""
     try:
         name = socket.gethostbyaddr(ip)[0]
+        if name != "-":
+            return name
     except OSError:
-        return "unknown"
-    return "unknown" if name == "-" else name
+        pass
+    return get_netbios_name(ip) or "unknown"
+
+
+def get_netbios_name(ip):
+    """Returns the name the device announces on the network (NetBIOS), or None."""
+    try:
+        output = subprocess.run(
+            ["nbtstat", "-A", ip],
+            capture_output=True, text=True, encoding="cp850", errors="ignore",
+            timeout=3,
+        ).stdout
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    match = re.search(r"^\s*(\S+)\s+<00>\s+UNIQUE", output, re.MULTILINE)
+    return match.group(1) if match else None
 
 
 def ping_ms(ip):
