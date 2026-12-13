@@ -39,10 +39,10 @@ def show_menu():
         "3 - Draw the network",
         "4 - Exit",
     ]
-    print(BOLD + RED + "=" * 44 + RESET)
+    print(BOLD + RED + "=" * 38 + RESET)
     for option in options:
         print(RED + "  " + option + RESET)
-    print(BOLD + RED + "=" * 44 + RESET + "\n")
+    print(BOLD + RED + "=" * 38 + RESET + "\n")
 
 
 def show_error(msg):
@@ -53,8 +53,8 @@ def pause():
     input(DARK_RED + "\nPress Enter to return to the menu..." + RESET)
 
 
-def option_scan(show_closed=False):
-    """Option 1: find devices and their ports. Use '1 -closed' to also show closed ports."""
+def option_scan():
+    """Option 1: find devices and their open ports."""
     global last_scan
     print(RED + "Scanning...\n" + RESET)
     last_scan = scanner.scan_network()
@@ -62,14 +62,13 @@ def option_scan(show_closed=False):
         show_error("No devices found.")
         return
 
-    print(BOLD + RED + f"{'IP':<16}{'TYPE':<12}{'PING':<8}OPEN PORTS" + RESET)
+    print(BOLD + RED + f"{'IP':<16}{'NAME':<20}{'TYPE':<12}{'PING':<8}OPEN PORTS" + RESET)
     for dev in last_scan:
+        name = dev["name"] if dev["name"] not in ("unknown", "-") else dev["vendor"]
+        name = name[:18]
         ping = f"{dev['ping_ms']}ms" if dev["ping_ms"] is not None else "-"
         ports = ", ".join(map(str, dev["open_ports"])) or "-"
-        print(RED + f"{dev['ip']:<16}{dev['type']:<12}{ping:<8}{ports}" + RESET)
-        if show_closed:
-            closed = ", ".join(map(str, dev["closed_ports"])) or "-"
-            print(DARK_RED + f"{'':<16}closed: {closed}" + RESET)
+        print(RED + f"{dev['ip']:<16}{name:<20}{dev['type']:<12}{ping:<8}{ports}" + RESET)
     print(RED + f"\n{len(last_scan)} devices found" + RESET)
 
 

@@ -1,10 +1,12 @@
 """Scanner: finds devices on the local network and their open ports."""
 
+import csv
 import ipaddress
 import re
 import socket
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 COMMON_PORTS = [
     20, 21, 22, 23, 25, 53,
@@ -13,18 +15,15 @@ COMMON_PORTS = [
     993, 995, 1433, 1521, 2049,
     3306, 3389, 5432, 5900, 5985,
     6379, 8000, 8080, 8443, 8888,
-    9000, 9090, 9200, 27017, 62078
+    9000, 9090, 9200, 27017, 62078,
 ]
 
-DISCOVERY_PORTS = [
-    21, 22, 23, 25, 53,
-    80, 443, 445, 3389,
-    8080, 8443
-]
+DISCOVERY_PORTS = [21, 22, 23, 25, 53, 80, 443, 445, 3389, 8080, 8443]
 
 TIMEOUT = 0.3
 WORKERS = 100
-
+OUI_FILE = Path(__file__).parent / "oui.csv"
+_oui_cache = None
 
 
 def get_local_ip():
@@ -103,19 +102,8 @@ def is_unicast_host(ip, network):
     )
 
 
-def get_name(ip):
-    """Returns the device name, or 'unknown' if it has none."""
-    try:
-        name = socket.gethostbyaddr(ip)[0]
-        if name != "-":
-            return name
-    except OSError:
-        pass
-    return get_netbios_name(ip) or "unknown"
-
-
 def get_netbios_name(ip):
-    """Returns the name the device announces on the network (NetBIOS), or None."""
+    """Returns the NetBIOS name announced by the device, or None."""
     try:
         output = subprocess.run(
             ["nbtstat", "-A", ip],
@@ -126,6 +114,19 @@ def get_netbios_name(ip):
         return None
     match = re.search(r"^\s*(\S+)\s+<00>\s+UNIQUE", output, re.MULTILINE)
     return match.group(1) if match else None
+
+
+def get_name(ip):
+    """Returns the device name, or 'unknown' if it has none."""
+    if ip == get_local_ip():
+        return socket.gethostname()
+    try:
+        name = socket.gethostbyaddr(ip)[0]
+        if name != "-":
+            return name
+    except OSError:
+        pass
+    return get_netbios_name(ip) or "unknown"
 
 
 def ping_ms(ip):
@@ -141,6 +142,28 @@ def ping_ms(ip):
 def is_random_mac(mac):
     """True if the MAC is randomized (common on phones)."""
     return len(mac) > 1 and mac[1] in "2367abefABEF"
+
+
+def load_oui():
+    """Loads the IEEE vendor table once: {'AABBCC': 'Vendor name'}."""
+    global _oui_cache
+    if _oui_cache is None:
+        _oui_cache = {}
+        if OUI_FILE.exists():
+            with open(OUI_FILE, encoding="utf-8", errors="ignore") as f:
+                for row in csv.DictReader(f):
+                    _oui_cache[row["Assignment"].upper()] = row["Organization Name"]
+    return _oui_cache
+
+
+def get_vendor(mac):
+    """Returns the manufacturer from the first 3 bytes of the MAC."""
+    if not mac or mac == "unknown":
+        return "unknown"
+    if is_random_mac(mac):
+        return "random MAC"
+    prefix = mac.replace("-", "")[:6].upper()
+    return load_oui().get(prefix, "unknown")
 
 
 def classify(name, open_ports, mac):
@@ -159,11 +182,13 @@ def scan_device(ip, macs):
     """Collects all the data for one device."""
     open_ports = scan_ports(ip, COMMON_PORTS)
     name = get_name(ip)
+    mac = macs.get(ip, "unknown")
     return {
         "ip": ip,
         "name": name,
-        "mac": macs.get(ip, "unknown"),
-        "type": classify(name, open_ports, macs.get(ip, "")),
+        "mac": mac,
+        "vendor": get_vendor(mac),
+        "type": classify(name, open_ports, mac),
         "ping_ms": ping_ms(ip),
         "status": "active",
         "open_ports": open_ports,
