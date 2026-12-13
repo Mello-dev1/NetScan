@@ -6,10 +6,25 @@ import socket
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
-COMMON_PORTS = [21, 22, 23, 25, 53, 80, 110, 139, 143, 443, 445, 3389, 8080, 62078]
-DISCOVERY_PORTS = [22, 80, 443, 445, 3389]
+COMMON_PORTS = [
+    20, 21, 22, 23, 25, 53,
+    80, 110, 111, 135, 139, 143,
+    161, 389, 443, 445, 465, 587,
+    993, 995, 1433, 1521, 2049,
+    3306, 3389, 5432, 5900, 5985,
+    6379, 8000, 8080, 8443, 8888,
+    9000, 9090, 9200, 27017, 62078
+]
+
+DISCOVERY_PORTS = [
+    21, 22, 23, 25, 53,
+    80, 443, 445, 3389,
+    8080, 8443
+]
+
 TIMEOUT = 0.3
 WORKERS = 100
+
 
 
 def get_local_ip():

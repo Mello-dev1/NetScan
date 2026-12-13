@@ -2,8 +2,7 @@
 
 import os
 
-from netscan_options import scanner
-from netscan_options import scanner, sniffer, diagram
+from netscan_options import diagram, scanner, sniffer
 
 # Enables ANSI colors on Windows 11 terminals.
 os.system("")
@@ -35,7 +34,7 @@ def clear_screen():
 
 def show_menu():
     options = [
-        "1 - List IPs and open/closed ports",
+        "1 - List IPs and open ports",
         "2 - Network sniffer",
         "3 - Draw the network",
         "4 - Exit",
@@ -54,25 +53,24 @@ def pause():
     input(DARK_RED + "\nPress Enter to return to the menu..." + RESET)
 
 
-def option_scan():
-    """Option 1: find devices on the network and their ports."""
+def option_scan(show_closed=False):
+    """Option 1: find devices and their ports. Use '1 -closed' to also show closed ports."""
     global last_scan
-    print(RED + "Scanning the network, please wait..." + RESET)
+    print(RED + "Scanning...\n" + RESET)
     last_scan = scanner.scan_network()
     if not last_scan:
         show_error("No devices found.")
         return
 
-    print()
-    print(BOLD + RED + f"{'IP':<16}{'TYPE':<13}{'PING':<9}OPEN PORTS" + RESET)
-    print(RED + "-" * 62 + RESET)
+    print(BOLD + RED + f"{'IP':<16}{'TYPE':<12}{'PING':<8}OPEN PORTS" + RESET)
     for dev in last_scan:
-        ping = f"{dev['ping_ms']} ms" if dev["ping_ms"] is not None else "-"
-        open_ports = ", ".join(map(str, dev["open_ports"])) or "none"
-        print(RED + f"{dev['ip']:<16}{dev['type']:<13}{ping:<9}{open_ports}" + RESET)
-        closed = ", ".join(map(str, dev["closed_ports"]))
-        print(DARK_RED + f"{'':<16}closed: {closed}" + RESET)
-    print(RED + f"\n{len(last_scan)} device(s) found." + RESET)
+        ping = f"{dev['ping_ms']}ms" if dev["ping_ms"] is not None else "-"
+        ports = ", ".join(map(str, dev["open_ports"])) or "-"
+        print(RED + f"{dev['ip']:<16}{dev['type']:<12}{ping:<8}{ports}" + RESET)
+        if show_closed:
+            closed = ", ".join(map(str, dev["closed_ports"])) or "-"
+            print(DARK_RED + f"{'':<16}closed: {closed}" + RESET)
+    print(RED + f"\n{len(last_scan)} devices found" + RESET)
 
 
 def option_sniffer():
