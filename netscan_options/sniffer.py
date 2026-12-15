@@ -68,17 +68,18 @@ def handle_packet(packet):
     stats[dst]["received"] += size
 
     if TCP in packet:
-        protocol, port = "TCP", packet[TCP].dport
+        protocol, layer = "TCP", packet[TCP]
     elif UDP in packet:
-        protocol, port = "UDP", packet[UDP].dport
+        protocol, layer = "UDP", packet[UDP]
     elif ICMP in packet:
-        protocol, port = "ICMP", None
+        protocol, layer = "ICMP", None
     else:
-        protocol, port = "OTHER", None
+        protocol, layer = "OTHER", None
 
     stats[src]["protocols"][protocol] += size
-    if port is not None:
-        stats[src]["ports"][port] += size
+    if layer is not None:
+        service_port = layer.dport if layer.dport < 49152 else layer.sport
+        stats[src]["ports"][service_port] += size
 
     if DNS in packet and DNSQR in packet and packet[DNS].qr == 0:
         name = packet[DNSQR].qname.decode(errors="ignore").rstrip(".")
