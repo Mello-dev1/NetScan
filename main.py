@@ -73,11 +73,12 @@ def option_scan():
 
 
 def option_sniffer():
-    """Option 2: capture traffic until a key is pressed."""
-    print(RED + "Capturing traffic. Press any key to stop." + RESET)
-    summary = sniffer.run_capture()
-    for ip, data in summary.items():
-        print(RED + f"{ip:<15} sent: {data['sent']:<8} received: {data['received']}" + RESET)
+    """Option 2: capture traffic until a key is pressed, then show the report."""
+    results = sniffer.run_capture()
+    if not results:
+        show_error("No IP traffic captured.")
+        return
+    sniffer.print_report(results)
 
 
 def option_draw():
