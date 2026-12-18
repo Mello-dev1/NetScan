@@ -8,14 +8,11 @@ NetScan is a command-line tool for Windows 11 that I developed to deepen my unde
 
 - [What It Does](#what-it-does)
 - [How It Works](#how-it-works)
-- [Requirements](#requirements)
-- [Installation](#installation)
 - [Usage](#usage)
 - [Project Structure](#project-structure)
 - [Limitations](#limitations)
 - [Usage Notice](#usage-notice)
 - [Project Decisions](#project-decisions)
-- [Use of AI](#use-of-ai)
 - [License](#license)
 
 ---
