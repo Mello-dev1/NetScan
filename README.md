@@ -1,8 +1,6 @@
 ![NetScan banner](docs/netscan.png)
 
-NetScan is a command-line tool for Windows 11 that helps you explore your local network. It finds connected devices, identifies their type and manufacturer when possible, checks which TCP ports are open, and measures their response time.
-
-This project is my final project for [CS50x](https://cs50.harvard.edu/x/) at Harvard University.
+NetScan is a command-line tool for Windows 11 that I developed to deepen my understanding of computer networks, explore how network protocols work, and learn how they communicate with one another.
 
 ---
 
@@ -92,25 +90,6 @@ To keep the scan fast, devices are checked at the same time, using threads.
 
 ---
 
-## Requirements
-
-- Windows 11
-- Python 3.10 or higher
-- [Npcap](https://npcap.com/), only for option 2
-- A terminal running as **administrator**, only for option 2
-
----
-
-## Installation
-
-```bash
-git clone https://github.com/Mello-dev1/NetScan.git
-cd NetScan
-pip install -r requirements.txt
-```
-
----
-
 ## Usage
 
 Open a terminal in the project folder and run:
@@ -137,15 +116,8 @@ NetScan/
 │   ├── sniffer.py          # Option 2: captures network traffic
 │   ├── diagram.py          # Option 3: draws the network diagram
 │   └── oui.csv             # Manufacturer database (IEEE, included)
-├── demonstration_server/
-│   └── demo_http.py        # Local HTTP server for the sniffer demonstration
 ├── docs/
-│   ├── netscan.png
-│   ├── demo.gif
-│   └── menu.png
-├── tests/
-│   ├── __init__.py
-│   └── test_netscan.py
+│   └── netscan.png
 ├── requirements.txt
 ├── LICENSE
 └── README.md
@@ -212,12 +184,6 @@ The first version checked each device in sequence, which made a full scan much l
 ### 6. Sniffer: technology
 
 At first I looked for a way to capture packets without extra software. On Windows, Python's standard library cannot do this, so I chose Scapy together with Npcap. The cost is one extra installation and the need for administrator privileges, which I documented in the requirements.
-
----
-
-## Use of AI
-
-I used an AI assistant (Claude) as a copilot throughout this project. I made the decisions, wrote and tested the code, and checked every result on my own machine. The AI provided suggestions and explained concepts I was not yet familiar with, such as how ARP, NetBIOS, and packet capture work. It also helped me review the wording of this documentation.
 
 ---
 
