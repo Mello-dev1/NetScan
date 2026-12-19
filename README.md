@@ -11,7 +11,6 @@ NetScan is a command-line tool for Windows 11 that I developed to deepen my unde
 - [Usage](#usage)
 - [Project Structure](#project-structure)
 - [Limitations](#limitations)
-- [Usage Notice](#usage-notice)
 - [Project Decisions](#project-decisions)
 - [License](#license)
 
@@ -84,21 +83,6 @@ To keep the scan fast, devices are checked at the same time, using threads.
 | UDP (no data sent) | Finding the local IP address and the network |
 | ICMP (`ping`) | Measuring response time |
 | DNS and NetBIOS | Getting device names |
-
----
-
-## Usage
-
-Open a terminal in the project folder and run:
-
-```bash
-python main.py
-```
-
-Type the number of an option and press Enter.
-
-- Option 1 takes a few seconds, because it checks many addresses and ports.
-- For option 2, open the terminal **as administrator**.
 
 ---
 
